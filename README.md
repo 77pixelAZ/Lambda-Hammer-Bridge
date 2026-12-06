@@ -15,6 +15,18 @@ An improved successor of Valve's old "SketchUp to Hammer Export" plugin.
 - Works with the original Hammer and all its forks (including Hammer++).
 - Interface in English and Italian (Extensions ▸ Lambda Hammer Bridge ▸ Language).
 
+## Compatibility
+
+- **Tested on SketchUp Make 2017 (Windows).**
+- Newer SketchUp desktop versions (Pro 2018 and later, up to Ruby 3.x) should work but are **untested**.
+  If you try it, please run *Extensions ▸ Lambda Hammer Bridge ▸ Autotest* and
+  [open an issue](https://github.com/77pixelAZ/Lambda-Hammer-Bridge/issues) with the result if something fails.
+- SketchUp Free (web) is not supported: it cannot run Ruby extensions.
+- The extension is not signed, so newer versions may ask you to approve it at startup
+  (or block it if *Extension Manager ▸ Loading Policy* is set to "Identified Extensions Only").
+- Designed for Windows (Hammer and Steam). On macOS the Steam/game folder is not detected
+  automatically and must be set by hand.
+
 ## Installation
 
 Copy `lambda_hammer_bridge.rb` and the `lambda_hammer_bridge/` folder into the SketchUp Plugins folder:
