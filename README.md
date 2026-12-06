@@ -50,10 +50,11 @@ SketchUp Plugins folder, e.g.:
 
 then restart SketchUp. The commands appear under **Extensions ▸ Lambda Hammer Bridge**.
 
-To build the `.rbz` yourself from a clone of this repository:
+To build the `.rbz` yourself from a clone of this repository (code + PDF manuals; the HTML
+manuals and their images stay in the repository only):
 
 ```
-git archive --format=zip -o Lambda_Hammer_Bridge.rbz HEAD lambda_hammer_bridge.rb lambda_hammer_bridge
+git archive --format=zip -9 -o Lambda_Hammer_Bridge.rbz HEAD lambda_hammer_bridge.rb lambda_hammer_bridge ":(exclude)lambda_hammer_bridge/docs/img" ":(exclude)lambda_hammer_bridge/docs/*.html" ":(exclude)lambda_hammer_bridge/docs/*.css"
 ```
 
 ## Documentation
