@@ -33,13 +33,28 @@ An improved successor of Valve's old "SketchUp to Hammer Export" plugin.
 
 ## Installation
 
-Copy `lambda_hammer_bridge.rb` and the `lambda_hammer_bridge/` folder into the SketchUp Plugins folder:
+**Recommended – `.rbz` package** (any SketchUp version, Windows or Mac):
+
+1. Download `Lambda_Hammer_Bridge_<version>.rbz` from the
+   [Releases](https://github.com/77pixelAZ/Lambda-Hammer-Bridge/releases) page.
+2. In SketchUp open **Window ▸ Extension Manager** (SketchUp 2017: *Window ▸ Preferences ▸ Extensions*)
+   and click **Install Extension**.
+3. Select the `.rbz` file and confirm.
+
+**Manual** – copy `lambda_hammer_bridge.rb` and the `lambda_hammer_bridge/` folder into the
+SketchUp Plugins folder, e.g.:
 
 ```
 %APPDATA%\SketchUp\SketchUp 2017\SketchUp\Plugins
 ```
 
 then restart SketchUp. The commands appear under **Extensions ▸ Lambda Hammer Bridge**.
+
+To build the `.rbz` yourself from a clone of this repository:
+
+```
+git archive --format=zip -o Lambda_Hammer_Bridge.rbz HEAD lambda_hammer_bridge.rb lambda_hammer_bridge
+```
 
 ## Documentation
 
