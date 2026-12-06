@@ -8,7 +8,7 @@ module Andrea
     module Library
       module_function
 
-      CACHE_DIR = File.join(ENV['APPDATA'].to_s.tr('\\', '/'), 'SketchUp', 'lambda_hammer_bridge_cache')
+      CACHE_DIR = File.join(Platform.data_dir, 'lambda_hammer_bridge_cache')
 
       # ---------------- gioco e materiali ----------------
 

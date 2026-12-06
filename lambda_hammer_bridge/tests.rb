@@ -251,7 +251,7 @@ module Andrea
         # 22. Libreria: archivio VPK minimale.
         tree = "vmt\0materials/test\0prova\0".b + [0, 0, 0x7fff, 0, 5, 0xffff].pack('VvvVVv') + "\0\0\0".b
         vpk = [0x55aa1234, 1, tree.bytesize].pack('VVV') + tree + 'ciao!'
-        tmp = File.join(ENV['TEMP'] || '.', 'andrea_vmf_test_dir.vpk')
+        tmp = File.join(Platform.temp_dir, 'andrea_vmf_test_dir.vpk')
         File.open(tmp, 'wb') { |f| f.write(vpk) }
         v = SourceFS::Vpk.new(tmp)
         check.call('libreria: lettura VPK', v.read('materials/test/prova.vmt') == 'ciao!' &&

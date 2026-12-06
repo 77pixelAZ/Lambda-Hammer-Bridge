@@ -451,7 +451,7 @@ module Andrea
       docs = File.join(File.dirname(__FILE__), 'docs')
       path = MANUALS[lang == 'en' ? 'en' : 'it'].map { |n| File.join(docs, n) }.find { |p| File.exist?(p) }
       if path
-        UI.openURL('file:///' + File.expand_path(path).tr('\\', '/').gsub(' ', '%20'))
+        UI.openURL(Platform.file_url(path))
       else
         help_text
       end

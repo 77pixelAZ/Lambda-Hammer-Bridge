@@ -24,8 +24,12 @@ An improved successor of Valve's old "SketchUp to Hammer Export" plugin.
 - SketchUp Free (web) is not supported: it cannot run Ruby extensions.
 - The extension is not signed, so newer versions may ask you to approve it at startup
   (or block it if *Extension Manager ▸ Loading Policy* is set to "Identified Extensions Only").
-- Designed for Windows (Hammer and Steam). On macOS the Steam/game folder is not detected
-  automatically and must be set by hand.
+- **Cross-platform** (untested outside Windows):
+  - *macOS* – SketchUp Pro for Mac works; Steam games are looked up in
+    `~/Library/Application Support/Steam` and the thumbnail cache goes to `~/Library/Caches/SketchUp`.
+    Hammer itself is Windows-only, so exported `.vmf` files must be opened in Hammer on a Windows PC.
+  - *Linux* – there is no native SketchUp; under Wine the plugin also looks for the Linux Steam
+    folders (`~/.steam/steam`, `~/.local/share/Steam`).
 
 ## Installation
 

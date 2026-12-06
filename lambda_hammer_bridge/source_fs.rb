@@ -7,6 +7,69 @@ require 'zlib'
 
 module Andrea
   module VmfExporter
+    # Percorsi dipendenti dal sistema operativo (Windows, macOS, Wine su Linux).
+    module Platform
+      module_function
+
+      def windows?
+        (RUBY_PLATFORM =~ /mswin|mingw|cygwin/) ? true : false
+      end
+
+      def mac?
+        (RUBY_PLATFORM =~ /darwin/) ? true : false
+      end
+
+      def home
+        (ENV['HOME'] || ENV['USERPROFILE'] || Dir.pwd).to_s.tr('\\', '/')
+      end
+
+      # Cartella home Linux vista da Wine (es. "Z:/home/utente"), nil fuori da Wine.
+      def wine_home
+        h = ENV['WINEHOMEDIR'].to_s.sub(/\A\\\?\?\\/, '').tr('\\', '/')
+        h.empty? ? nil : h
+      end
+
+      # Cartella dati dell'utente in cui salvare la cache.
+      def data_dir
+        if windows? && ENV['APPDATA']
+          File.join(ENV['APPDATA'].tr('\\', '/'), 'SketchUp')
+        elsif mac?
+          File.join(home, 'Library', 'Caches', 'SketchUp')
+        else
+          File.join(home, '.cache', 'SketchUp')
+        end
+      end
+
+      def temp_dir
+        (ENV['TEMP'] || ENV['TMPDIR'] || ENV['TMP'] || '/tmp').to_s.tr('\\', '/')
+      end
+
+      # Cartelle in cui Steam può essere installato, oltre a quella letta dal registro.
+      def steam_candidates
+        list = []
+        if mac?
+          list << File.join(home, 'Library', 'Application Support', 'Steam')
+        elsif windows?
+          %w(ProgramFiles(x86) ProgramFiles).each { |v| list << File.join(ENV[v].to_s, 'Steam') if ENV[v] }
+          if (wh = wine_home)
+            list << File.join(wh, '.steam', 'steam')
+            list << File.join(wh, '.local', 'share', 'Steam')
+          end
+        else
+          list << File.join(home, '.steam', 'steam')
+          list << File.join(home, '.local', 'share', 'Steam')
+        end
+        list
+      end
+
+      # URL file:// valido sia per "C:/..." sia per "/Users/...".
+      def file_url(path)
+        p = File.expand_path(path).tr('\\', '/')
+        p = '/' + p unless p.start_with?('/')
+        'file://' + p.gsub('%', '%25').gsub(' ', '%20').gsub('#', '%23')
+      end
+    end
+
     module SourceFS
       module_function
 
@@ -22,8 +85,8 @@ module Andrea
         rescue StandardError, LoadError
           nil
         end
-        %w(ProgramFiles(x86) ProgramFiles).each { |v| roots << File.join(ENV[v].to_s, 'Steam') if ENV[v] }
-        roots = roots.map { |r| r.tr('\\', '/') }.select { |r| File.directory?(r) }
+        roots.concat(Platform.steam_candidates)
+        roots =roots.map { |r| r.tr('\\', '/') }.select { |r| File.directory?(r) }
         libs = []
         roots.each do |r|
           libs << r
