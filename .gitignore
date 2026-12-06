@@ -1,0 +1,8 @@
+# Repository di Lambda Hammer Bridge dentro la cartella Plugins di SketchUp:
+# si tiene traccia solo dei file del plugin, le altre estensioni restano fuori.
+/*
+!/.gitignore
+!/lambda_hammer_bridge.rb
+!/lambda_hammer_bridge/
+!/LICENSE
+!/README.md

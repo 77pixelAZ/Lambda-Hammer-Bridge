@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<style>
+  /* =====================================================================
+     Tre temi: "tb" (TrenchBroom scuro, predefinito), "hammer", "officina".
+     I colori sono variabili; poche regole specifiche cambiano la forma.
+     ===================================================================== */
+  body.theme-tb {
+    --bg: #262626; --panel: #303030; --line: #1a1a1a; --text: #dddddd; --muted: #8c8c8c;
+    --grid: #262626; --cell: #333333; --accent: #3d6fff; --accent-text: #ffffff;
+    --input: #1e1e1e; --input-line: #444444; --btn: #4a4a4a; --btn-line: #4a4a4a; --btn-text: #eeeeee;
+    --hdr-bg: transparent; --hdr-text: #9fb6ff; --list: #2b2b2b; --list-hdr: #333333; --list-hover: #383838;
+    font-family: "Segoe UI", Tahoma, sans-serif; font-size: 12px;
+  }
+  body.theme-hammer {
+    --bg: #f0f0f0; --panel: #f0f0f0; --line: #a0a0a0; --text: #000000; --muted: #555555;
+    --grid: #5c5c5c; --cell: #6e6e6e; --accent: #0078d7; --accent-text: #ffffff;
+    --input: #ffffff; --input-line: #7a7a7a; --btn: #e1e1e1; --btn-line: #adadad; --btn-text: #000000;
+    --hdr-bg: #3f3f3f; --hdr-text: #ffffff; --list: #ffffff; --list-hdr: #dcdcdc; --list-hover: #e5f1fb;
+    font-family: Tahoma, "Segoe UI", sans-serif; font-size: 11px;
+  }
+  body.theme-officina {
+    --bg: #2a2a2a; --panel: #333333; --line: #1a1a1a; --text: #dddddd; --muted: #999999;
+    --grid: #4a4a4a; --cell: #5a5a5a; --accent: #f08a00; --accent-text: #000000;
+    --input: #1e1e1e; --input-line: #555555; --btn: #444444; --btn-line: #555555; --btn-text: #eeeeee;
+    --hdr-bg: #0000c8; --hdr-text: #ffffff; --list: #2e2e2e; --list-hdr: #3a3a3a; --list-hover: #3d3d3d;
+    font-family: Tahoma, "Segoe UI", sans-serif; font-size: 11px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; display: flex; flex-direction: column; overflow: hidden; /* il carattere è nel blocco del tema (Chrome 52 non accetta var() in "font") */
+         color: var(--text); background: var(--bg); -webkit-user-select: none; user-select: none; }
+  input, select { -webkit-user-select: text; user-select: text; font: inherit; color: var(--text);
+                  background: var(--input); border: 1px solid var(--input-line); height: 22px; padding: 1px 4px; }
+  select option { background: var(--input); color: var(--text); }
+
+  /* ---- titolo con scelta del tema ---- */
+  .title { display: flex; align-items: center; padding: 4px 8px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .title .logo { display: none; width: 12px; height: 12px; margin: 0 9px 0 2px; background: var(--accent); transform: rotate(45deg); }
+  .title .name { font-weight: 600; }
+  .title .right { margin-left: auto; display: flex; align-items: center; color: var(--muted); }
+  .title .right label { margin-right: 5px; }
+  .theme-officina .title { background: linear-gradient(#3a3a3a, #2e2e2e); border-bottom: 2px solid var(--accent); }
+  .theme-officina .title .logo { display: block; }
+  .theme-officina .title .name { color: #fff; font-weight: bold; }
+
+  /* ---- schede ---- */
+  .tabs { display: flex; background: var(--panel); border-bottom: 1px solid var(--line); padding: 0 6px; }
+  .tabs button { font: inherit; color: var(--muted); background: none; border: 0; padding: 6px 12px; cursor: pointer;
+                 border-bottom: 2px solid transparent; }
+  .tabs button.on { color: var(--text); border-bottom-color: var(--accent); }
+  .theme-hammer .tabs { padding: 4px 4px 0; }
+  .theme-hammer .tabs button { padding: 3px 12px; margin-right: 2px; border: 1px solid #a0a0a0; border-bottom: 0;
+                               background: #e3e3e3; color: #000; position: relative; top: 1px; }
+  .theme-hammer .tabs button.on { background: #f0f0f0; padding-bottom: 5px; }
+  .theme-officina .tabs { padding: 0; }
+  .theme-officina .tabs button { flex: 1; }
+  .theme-officina .tabs button.on { background: var(--bg); border-bottom-color: var(--bg); color: #fff; }
+
+  .page { display: none; flex: 1; min-height: 0; }
+  .page.on { display: flex; flex-direction: column; }
+
+  /* ---- griglia dei materiali ---- */
+  #grid { flex: 1; overflow-y: scroll; background: var(--grid); padding: 4px; display: flex; flex-wrap: wrap;
+          align-content: flex-start; }
+  #grid .empty { color: var(--muted); padding: 12px; font-size: 12px; }
+  .hdr { width: 100%; display: flex; justify-content: space-between; cursor: pointer; margin: 4px 1px 3px;
+         padding: 2px 6px; background: var(--hdr-bg); color: var(--hdr-text); font-weight: bold; }
+  .hdr .cnt { font-weight: normal; opacity: .75; }
+  .hdr.closed .arrow { display: inline-block; transform: rotate(-90deg); }
+  .theme-tb .hdr { border-bottom: 1px solid rgba(61, 111, 255, .35); padding: 4px 2px; font-weight: 600; }
+  .theme-officina .hdr { font: bold 10px "Lucida Console", Consolas, monospace; margin: 3px 1px 2px; }
+
+  .tile { margin: 1px; cursor: pointer; border: 2px solid transparent; position: relative; }
+  .tile .img { position: relative; overflow: hidden; background: var(--cell); }
+  .tile .img img { position: absolute; left: 0; top: 0; }
+  .tile .img .ph { position: absolute; left: 0; right: 0; top: 42%; text-align: center; color: #9a9a9a; font-size: 10px; }
+  .tile .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile .badge { display: none; }
+  /* blu di Hammer (temi hammer e officina) */
+  .theme-hammer .tile .name, .theme-officina .tile .name {
+    background: #0000e0; color: #fff; font: 10px "Lucida Console", Consolas, monospace; padding: 1px 2px; }
+  .theme-hammer .tile.cur .name, .theme-officina .tile.cur .name { background: #e00000; }
+  .tile.used { border-color: #ffd21a; }
+  .tile.cur { border-color: #ff2a2a; }
+  .tile.sel { outline: 2px dashed #ffffff; outline-offset: -1px; }
+  /* TrenchBroom: miniatura con bordo, nome sotto */
+  .theme-tb .tile { border: 0; margin: 0 3px 8px; text-align: center; }
+  .theme-tb .tile .img { margin: 0 auto; border: 2px solid transparent; }
+  .theme-tb .tile.used .img { border-color: #f5c400; }
+  .theme-tb .tile.cur .img { border-color: #ff3b30; }
+  .theme-tb .tile .name { color: #bbb; font-size: 10px; margin-top: 2px; }
+  .theme-tb .tile.cur .name, .theme-tb .tile.sel .name { color: #fff; }
+  .theme-tb .tile.sel { outline: 0; }
+  .theme-tb .tile.sel .img { outline: 2px dashed #fff; outline-offset: 1px; }
+  /* officina: contatore delle facce sui materiali usati */
+  .theme-officina .tile.used .badge, .theme-officina .tile.cur .badge {
+    display: block; position: absolute; right: 3px; top: 3px; background: #ffd21a; color: #000;
+    font: bold 9px Tahoma, sans-serif; padding: 0 4px; border-radius: 7px; }
+  .theme-officina .tile.cur .badge { background: #ff2a2a; color: #fff; }
+
+  /* ---- barre comandi ---- */
+  .bar { display: flex; flex-wrap: wrap; align-items: center; padding: 4px 6px; background: var(--panel); border-top: 1px solid var(--line); }
+  .bar .grp { display: flex; align-items: center; margin: 2px 10px 2px 0; }
+  .bar label { margin-right: 4px; color: var(--muted); }
+  .btn { font: inherit; height: 23px; padding: 0 10px; margin-right: 4px; cursor: pointer; color: var(--btn-text);
+         background: var(--btn); border: 1px solid var(--btn-line); }
+  .btn:hover { border-color: var(--accent); }
+  .btn.on { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+  .theme-tb .btn, .theme-tb input, .theme-tb select { border-radius: 4px; }
+  .theme-tb input, .theme-tb select { border-color: var(--input); }
+  .bar .info { min-width: 200px; margin-right: 10px; font-weight: 600; }
+  .theme-officina .bar .info { color: var(--accent); }
+  .bar .dim { color: var(--muted); min-width: 140px; }
+  .bar .count { color: var(--muted); }
+
+  /* ---- elenchi entità ---- */
+  .listwrap { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 6px; }
+  .listbox { flex: 1; overflow-y: auto; background: var(--list); border: 1px solid var(--input-line); }
+  .listbox h3 { margin: 0; padding: 3px 5px; font-size: 11px; font-weight: bold; background: var(--list-hdr);
+                border-bottom: 1px solid var(--line); }
+  .theme-officina .listbox h3 { background: #0000c8; color: #fff; font-family: "Lucida Console", Consolas, monospace; font-size: 10px; }
+  .theme-tb .listbox h3 { background: transparent; color: var(--hdr-text); border-bottom-color: rgba(61, 111, 255, .35); }
+  .item { display: flex; justify-content: space-between; padding: 2px 5px; cursor: pointer; white-space: nowrap; }
+  .item:hover { background: var(--list-hover); }
+  .item.sel { background: var(--accent); color: var(--accent-text); }
+  .item code { font: 11px "Lucida Console", Consolas, monospace; }
+  .item span { color: var(--muted); margin-left: 12px; overflow: hidden; text-overflow: ellipsis; }
+  .item.sel span { color: var(--accent-text); }
+  .hint { margin: 0 0 6px; color: var(--muted); }
+  .hint b, .hint code { color: var(--text); }
+
+  #status { border-top: 1px solid var(--line); padding: 4px 8px; background: var(--panel); color: var(--muted);
+            min-height: 23px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body class="theme-tb">
+<div class="title">
+  <div class="logo"></div><span class="name" data-en="Source Library">Libreria Source</span>
+  <div class="right"><label for="theme" data-en="Theme:">Tema:</label>
+    <select id="theme" onchange="App.setTheme(this.value)">
+      <option value="tb" data-en="TrenchBroom dark">TrenchBroom scuro</option>
+      <option value="hammer" data-en="Classic Hammer">Hammer classico</option>
+      <option value="officina" data-en="Workshop">Officina</option>
+    </select></div>
+</div>
+<div class="tabs">
+  <button id="t-mat" class="on" onclick="App.tab('mat')" data-en="Materials">Materiali</button>
+  <button id="t-ent" onclick="App.tab('ent')" data-en="Entities">Entità</button>
+  <button id="t-brush" onclick="App.tab('brush')" data-en="Brush entities">Entità brush</button>
+</div>
+
+<div id="p-mat" class="page on">
+  <div id="grid"></div>
+  <div class="bar">
+    <div class="grp"><select id="sort" onchange="App.setOpt('sort', this.value)">
+      <option value="name" data-en="Name">Nome</option><option value="usage" data-en="Usage">Uso</option></select></div>
+    <div class="grp"><button class="btn" id="b-group" onclick="App.toggle('group')" data-en="Groups">Gruppi</button>
+      <button class="btn" id="b-used" onclick="App.toggle('used')" data-en="Used">Usati</button></div>
+    <div class="grp"><label data-en="Size:">Dimensione:</label>
+      <select id="size" onchange="App.setOpt('size', parseInt(this.value, 10))">
+        <option value="64">64</option><option value="128">128</option>
+        <option value="256">256</option><option value="512">512</option></select></div>
+    <div class="grp"><label data-en="Filter:">Filtro:</label>
+      <input type="text" id="mat-filter" style="width:160px" oninput="App.searchSoon()"></div>
+    <div class="grp"><label data-en="Game:">Gioco:</label>
+      <select id="game" style="width:210px" onchange="App.setGame(this.value)"></select></div>
+  </div>
+  <div class="bar">
+    <div class="grp info" id="sel-name">—</div>
+    <div class="grp dim" id="sel-size"></div>
+    <div class="grp"><button class="btn" onclick="App.useSelected()" data-en="Use material">Usa materiale</button></div>
+    <div class="grp count" id="mat-count"></div>
+  </div>
+</div>
+
+<div id="p-ent" class="page">
+  <div class="listwrap">
+    <div class="hint" data-en-html="Click an entity and place it in the model. The arrow shows the &quot;forward&quot; direction. Change its properties with &lt;b&gt;Set entity…&lt;/b&gt;">Clicca un'entità e posizionala nel modello. La freccia indica la direzione "avanti".
+      Le proprietà si cambiano con <b>Imposta entità…</b></div>
+    <div class="listbox" id="ent-list"></div>
+  </div>
+  <div class="bar">
+    <div class="grp"><label data-en="Filter:">Filtro:</label>
+      <input type="text" id="ent-filter" style="width:200px" oninput="App.renderEntities()"></div>
+  </div>
+</div>
+
+<div id="p-brush" class="page">
+  <div class="listwrap">
+    <div class="hint" data-en-html="Select one or more groups in the model, then click the entity type. Triggers get the &lt;code&gt;tools/toolstrigger&lt;/code&gt; material.">Seleziona nel modello uno o più gruppi, poi clicca il tipo di entità.
+      I trigger ricevono il materiale <code>tools/toolstrigger</code>.</div>
+    <div class="listbox" id="brush-list"></div>
+  </div>
+</div>
+
+<div id="status" data-en="Ready.">Pronto.</div>
+
+<script>
+var App = {
+  data: null, timer: null, selected: null,
+  opts: { theme: 'tb', size: 128, sort: 'name', group: false, used: false },
+  res: null, usedMap: {}, current: '', collapsed: {},
+  tiles: {}, thumbs: {}, queue: [], busy: false, gen: 0, observer: null,
+  calls: [], lastCall: 0,
+
+  // Chiamate a Ruby distanziate: SketchUp 2017 può perdere chiamate troppo ravvicinate.
+  call: function (name, arg) {
+    App.calls.push([name, arg === undefined ? '' : arg]);
+    App.flushCalls();
+  },
+  flushCalls: function () {
+    if (!App.calls.length || App.callTimer) return;
+    var wait = Math.max(0, 40 - (Date.now() - App.lastCall));
+    App.callTimer = setTimeout(function () {
+      App.callTimer = null;
+      var c = App.calls.shift();
+      App.lastCall = Date.now();
+      sketchup[c[0]](c[1]);
+      App.flushCalls();
+    }, wait);
+  },
+  status: function (msg) { document.getElementById('status').textContent = msg; },
+  el: function (tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; },
+  tab: function (t) {
+    ['ent', 'brush', 'mat'].forEach(function (x) {
+      document.getElementById('t-' + x).className = x === t ? 'on' : '';
+      document.getElementById('p-' + x).className = 'page' + (x === t ? ' on' : '');
+    });
+  },
+
+  // ---- preferenze dell'interfaccia ----
+  applyOpts: function () {
+    var o = App.opts;
+    document.body.className = 'theme-' + o.theme;
+    document.getElementById('theme').value = o.theme;
+    document.getElementById('size').value = String(o.size);
+    document.getElementById('sort').value = o.sort;
+    document.getElementById('b-group').className = 'btn' + (o.group ? ' on' : '');
+    document.getElementById('b-used').className = 'btn' + (o.used ? ' on' : '');
+  },
+  savePrefs: function () { App.call('savePrefs', JSON.stringify(App.opts)); },
+  setTheme: function (t) { App.opts.theme = t; App.applyOpts(); App.savePrefs(); App.render(); },
+  setOpt: function (k, v) { App.opts[k] = v; App.applyOpts(); App.savePrefs(); App.render(); },
+  toggle: function (k) { App.setOpt(k, !App.opts[k]); },
+
+  item: function (code, label, onclick) {
+    var d = App.el('div', 'item'); d.appendChild(App.el('code', '', code));
+    if (label) d.appendChild(App.el('span', '', label));
+    d.onclick = function () {
+      var p = d.parentNode.querySelectorAll('.item.sel');
+      for (var i = 0; i < p.length; i++) p[i].className = 'item';
+      d.className = 'item sel'; onclick(d);
+    };
+    return d;
+  },
+  en: false,
+  T: function (it, en) { return App.en ? en : it; },
+  translate: function () {
+    var a = document.querySelectorAll('[data-en]'), i;
+    for (i = 0; i < a.length; i++) a[i].textContent = a[i].getAttribute('data-en');
+    a = document.querySelectorAll('[data-en-html]');
+    for (i = 0; i < a.length; i++) a[i].innerHTML = a[i].getAttribute('data-en-html');
+    document.documentElement.lang = 'en';
+  },
+  init: function (data) {
+    App.data = data;
+    App.en = data.lang === 'en';
+    if (App.en) App.translate();
+    var p = data.prefs || {};
+    ['theme', 'size', 'sort', 'group', 'used'].forEach(function (k) { if (p[k] !== undefined) App.opts[k] = p[k]; });
+    if (['tb', 'hammer', 'officina'].indexOf(App.opts.theme) < 0) App.opts.theme = 'tb';
+    App.applyOpts();
+    App.renderEntities();
+    var bl = document.getElementById('brush-list');
+    data.brushes.forEach(function (b) {
+      bl.appendChild(App.item(b[0], b[1], function () { App.call('brush', b[0]); }));
+    });
+    var sel = document.getElementById('game');
+    var none = App.el('option', '', App.T('— nessuno (solo nomi, senza texture) —', '— none (names only, no textures) —')); none.value = ''; sel.appendChild(none);
+    data.games.forEach(function (g) { var o = App.el('option', '', g.name); o.value = g.dir; sel.appendChild(o); });
+    sel.value = data.game || '';
+    if (data.game && sel.value !== data.game) { var o = App.el('option', '', data.game); o.value = data.game; sel.appendChild(o); sel.value = data.game; }
+    App.status(data.games.length + App.T(' giochi Source trovati.', ' Source games found.'));
+    App.search();
+  },
+  renderEntities: function () {
+    var q = document.getElementById('ent-filter').value.toLowerCase();
+    var list = document.getElementById('ent-list'); list.innerHTML = '';
+    App.data.entities.forEach(function (cat) {
+      var items = cat[1].filter(function (e) { return !q || (e[0] + ' ' + e[1]).toLowerCase().indexOf(q) >= 0; });
+      if (!items.length) return;
+      list.appendChild(App.el('h3', '', cat[0]));
+      items.forEach(function (e) {
+        list.appendChild(App.item(e[0], e[1], function () {
+          App.status(App.T('Posiziona ' + e[0] + ' nel modello (Esc per annullare).', 'Place ' + e[0] + ' in the model (Esc to cancel).')); App.call('place', e[0]);
+        }));
+      });
+    });
+  },
+
+  // ---- ricerca (invariata: la fa Ruby) ----
+  setGame: function (dir) {
+    App.status(App.T('Lettura del gioco in corso…', 'Reading the game…'));
+    App.resetQueue(); App.thumbs = {};
+    App.call('setGame', dir);
+    App.search();
+  },
+  searchSoon: function () { clearTimeout(App.timer); App.timer = setTimeout(App.search, 250); },
+  search: function () { App.call('search', document.getElementById('mat-filter').value); },
+  results: function (r) {
+    App.res = r;
+    App.usedMap = r.used || {}; App.current = r.current || '';
+    App.render();
+  },
+  usage: function (u) {
+    var changed = JSON.stringify(u.used) !== JSON.stringify(App.usedMap) || u.current !== App.current;
+    App.usedMap = u.used || {}; App.current = u.current || '';
+    if (!changed) return;
+    if (App.opts.used || App.opts.sort === 'usage') App.render(); else App.markTiles();
+  },
+
+  // ---- costruzione della griglia ----
+  count: function (m) { return App.usedMap[m] || 0; },
+  dirOf: function (m) { var i = m.lastIndexOf('/'); return i < 0 ? App.T('(radice)', '(root)') : m.substr(0, i); },
+  visibleList: function () {
+    var r = App.res; if (!r) return [];
+    var list;
+    if (App.opts.used) {
+      var words = document.getElementById('mat-filter').value.toLowerCase().split(/\s+/).filter(function (w) { return w; });
+      list = Object.keys(App.usedMap).filter(function (m) {
+        return words.every(function (w) { return m.indexOf(w) >= 0; });
+      });
+    } else {
+      list = r.list.slice();
+    }
+    var byName = function (a, b) { return a < b ? -1 : a > b ? 1 : 0; };
+    if (App.opts.sort === 'usage') {
+      list.sort(function (a, b) { return (App.count(b) - App.count(a)) || byName(a, b); });
+    } else {
+      list.sort(byName);
+    }
+    return list;
+  },
+  render: function () {
+    if (!App.res) return;
+    App.resetQueue();
+    var grid = document.getElementById('grid'); grid.innerHTML = '';
+    App.tiles = {};
+    var keepSel = App.selected ? App.selected.path : null; App.selected = null;
+    var list = App.visibleList();
+    var r = App.res;
+    document.getElementById('mat-count').textContent = App.opts.used ?
+      list.length + App.T(' materiali usati nel modello', ' materials used in the model') :
+      r.total + App.T(' materiali', ' materials') + (r.total > r.list.length ? App.T(' (mostrati i primi ', ' (showing the first ') + r.list.length + ')' : '') + App.T(' · doppio clic = usa', ' · double-click = use');
+    if (!list.length) {
+      grid.appendChild(App.el('div', 'empty', App.opts.used ? App.T('Nessun materiale usato nel modello.', 'No materials used in the model.') : App.T('Nessun materiale trovato.', 'No materials found.')));
+      App.showSelection(); return;
+    }
+    var gen = App.gen;
+    if (App.opts.group) {
+      var groups = {}, order = [];
+      list.forEach(function (m) { var d = App.dirOf(m); if (!groups[d]) { groups[d] = []; order.push(d); } groups[d].push(m); });
+      if (App.opts.sort === 'usage') {
+        var tot = function (d) { return groups[d].reduce(function (s, m) { return s + App.count(m); }, 0); };
+        order.sort(function (a, b) { return (tot(b) - tot(a)) || (a < b ? -1 : 1); });
+      } else {
+        order.sort();
+      }
+      order.forEach(function (d) {
+        var h = App.el('div', 'hdr' + (App.collapsed[d] ? ' closed' : ''));
+        var left = App.el('span'); left.appendChild(App.el('span', 'arrow', '▾')); left.appendChild(document.createTextNode(' ' + d + '/'));
+        h.appendChild(left); h.appendChild(App.el('span', 'cnt', String(groups[d].length)));
+        h.onclick = function () { App.collapsed[d] = !App.collapsed[d]; App.render(); };
+        grid.appendChild(h);
+        if (!App.collapsed[d]) groups[d].forEach(function (m) { App.addTile(grid, m, gen, true); });
+      });
+    } else {
+      list.forEach(function (m) { App.addTile(grid, m, gen, false); });
+    }
+    if (keepSel && App.tiles[keepSel]) App.select(App.tiles[keepSel]); else App.showSelection();
+  },
+  addTile: function (grid, m, gen, grouped) {
+    var node = App.el('div', 'tile');
+    var box = App.el('div', 'img'); box.appendChild(App.el('div', 'ph', '…'));
+    node.appendChild(box);
+    // TrenchBroom con i gruppi: solo il nome del file (la cartella è nell'intestazione)
+    var label = App.opts.theme === 'tb' && grouped ? m.substr(m.lastIndexOf('/') + 1) : m;
+    node.appendChild(App.el('div', 'name', label));
+    node.appendChild(App.el('div', 'badge', ''));
+    var t = { path: m, node: node, state: 0, w: 0, h: 0 };
+    App.tiles[m] = t; node._tile = t;
+    node.onclick = function () { App.select(t); };
+    node.ondblclick = function () { App.select(t); App.use(m); };
+    grid.appendChild(node);
+    var c = App.thumbs[m];
+    if (c) { t.state = 2; App.fillTile(t, c); }
+    App.sizeTile(t); App.markTile(t);
+    if (!c) { if (App.observer) App.observer.observe(node); else App.enqueue(t, gen); }
+  },
+  sizeTile: function (t) {
+    var s = App.opts.size, box = t.node.firstChild;
+    t.node.style.width = (App.opts.theme === 'tb' ? s + 16 : s + 4) + 'px';
+    box.style.width = s + 'px'; box.style.height = s + 'px';
+    var img = box.querySelector('img');
+    if (img && t.w) {
+      var k = s / Math.max(t.w, t.h);
+      img.style.width = Math.round(t.w * k) + 'px'; img.style.height = Math.round(t.h * k) + 'px';
+    }
+  },
+  markTile: function (t) {
+    var n = App.count(t.path), cls = 'tile';
+    if (t.path === App.current) cls += ' cur'; else if (n > 0) cls += ' used';
+    if (App.selected === t) cls += ' sel';
+    t.node.className = cls;
+    t.node.lastChild.textContent = n > 0 ? String(n) : '';
+    t.node.title = t.path + (t.w ? ' — ' + t.w + '×' + t.h : '') + (n ? App.T(' — usato su ' + n + ' facce', ' — used on ' + n + ' faces') : '');
+  },
+  markTiles: function () { for (var k in App.tiles) App.markTile(App.tiles[k]); App.showSelection(); },
+  fillTile: function (t, r) {
+    var box = t.node.firstChild; box.innerHTML = '';
+    if (r.src) {
+      t.w = r.w; t.h = r.h;
+      var img = App.el('img'); img.src = r.src; box.appendChild(img);
+    } else {
+      box.appendChild(App.el('div', 'ph', r.reason || App.T('nessuna texture', 'no texture')));
+    }
+  },
+  select: function (t) {
+    var old = App.selected; App.selected = t;
+    if (old && App.tiles[old.path] === old) App.markTile(old);
+    App.markTile(t); App.showSelection();
+  },
+  showSelection: function () {
+    var t = App.selected;
+    document.getElementById('sel-name').textContent = t ? t.path : '—';
+    var n = t ? App.count(t.path) : 0;
+    document.getElementById('sel-size').textContent = t ? (t.w ? t.w + '×' + t.h : '') + (n ? App.T(' · usato su ' + n + ' facce', ' · used on ' + n + ' faces') : '') : '';
+  },
+  useSelected: function () {
+    if (App.selected) App.use(App.selected.path); else App.status(App.T('Seleziona prima un materiale.', 'Select a material first.'));
+  },
+  use: function (m) { App.status(App.T('Preparo ', 'Preparing ') + m + '…'); App.call('pick', m); },
+
+  // ---- miniature: una richiesta alla volta, solo per le caselle visibili ----
+  resetQueue: function () { App.gen++; App.queue = []; },
+  enqueue: function (t, gen) {
+    if (t.state !== 0 || gen !== App.gen) return;
+    t.state = 1; App.queue.push(t); App.pump();
+  },
+  pump: function () {
+    if (App.busy) return;
+    var t;
+    while ((t = App.queue.shift())) { if (App.tiles[t.path] === t) break; }
+    if (!t) return;
+    App.busy = true; App.current_req = t.path;
+    clearTimeout(App.watchdog);
+    App.watchdog = setTimeout(function () { t.state = 0; App.busy = false; App.pump(); }, 10000);
+    App.call('thumb', t.path);
+  },
+  thumb: function (r) {
+    clearTimeout(App.watchdog);
+    App.busy = false;
+    App.thumbs[r.path] = r;
+    var t = App.tiles[r.path];
+    if (t) { t.state = 2; App.fillTile(t, r); App.sizeTile(t); App.markTile(t); if (App.selected === t) App.showSelection(); }
+    App.pump();
+  },
+  // compatibilità con la vecchia anteprima
+  preview: function () {}
+};
+
+window.onload = function () {
+  if (window.IntersectionObserver) {
+    App.observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        // Chrome 52 (SketchUp 2017) non ha isIntersecting: uso intersectionRatio
+        var visible = e.isIntersecting === undefined ? e.intersectionRatio > 0 : e.isIntersecting;
+        if (!visible || !e.target._tile) return;
+        App.observer.unobserve(e.target);
+        App.enqueue(e.target._tile, App.gen);
+      });
+    }, { root: document.getElementById('grid'), rootMargin: '200px' });
+  }
+  // tornando sulla finestra aggiorno i conteggi (le facce possono essere state dipinte)
+  window.addEventListener('focus', function () { if (App.res) App.call('usage'); });
+  App.call('ready');
+};
+</script>
+</body>
+</html>

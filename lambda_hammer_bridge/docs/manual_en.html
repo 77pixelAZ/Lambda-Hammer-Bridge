@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lambda Hammer Bridge — Manual</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+<nav class="toc">
+  <div class="brand">Lambda Hammer Bridge</div>
+  <div class="lang"><a href="manuale_it.html">Italiano</a> · English</div>
+  <ol>
+    <li><a href="#what">What the plugin does</a></li>
+    <li><a href="#install">Installation</a></li>
+    <li><a href="#menu">The menu</a></li>
+    <li><a href="#units">Units and scale</a></li>
+    <li><a href="#brush">Golden rule: brushes</a></li>
+    <li><a href="#names">Special names</a></li>
+    <li><a href="#sample">First project, step by step</a></li>
+    <li><a href="#check">Check brushes</a></li>
+    <li><a href="#library">Library: materials</a></li>
+    <li><a href="#entities">Library: point entities</a></li>
+    <li><a href="#brushents">Library: brush entities</a></li>
+    <li><a href="#setent">Set entity (prop_static…)</a></li>
+    <li><a href="#export">Export VMF</a></li>
+    <li><a href="#hammer">Importing the map into Hammer</a></li>
+    <li><a href="#import">Import VMF</a></li>
+    <li><a href="#smd">Export SMD (models)</a></li>
+    <li><a href="#layers">Layers, groups, hidden objects</a></li>
+    <li><a href="#autotest">Self-test</a></li>
+    <li><a href="#limits">Known limits</a></li>
+    <li><a href="#trouble">Troubleshooting</a></li>
+    <li><a href="#cheat">Cheat sheet</a></li>
+  </ol>
+</nav>
+
+<main>
+<h1>Lambda Hammer Bridge for SketchUp 2017</h1>
+<div class="sub">Complete user manual · version 1.1</div>
+
+<div class="box"><b>Interface language</b>The plugin speaks Italian and English. This manual shows the <b>English</b> interface: if your menus are in Italian, choose <b>Extensions → Lambda Hammer Bridge → Lingua: italiano → English</b>. Dialogs and messages switch at once; the menu labels change the next time SketchUp starts. The same item (<i>Language: English → italiano</i>) switches back.</div>
+
+<!-- ============================================================ -->
+<h2 id="what">1. What the plugin does</h2>
+<p>The plugin turns SketchUp into a level editor for Source games (Half-Life 2, Team Fortress 2, Counter-Strike: Source, Portal, Garry's Mod…). It lets you:</p>
+<ul>
+  <li><b>Export</b> the model to a <code>.vmf</code> file that opens in Hammer (or Hammer++), with brushes, materials, texture alignment, entities, groups and visgroups.</li>
+  <li><b>Import</b> an existing <code>.vmf</code> into SketchUp, optionally with the game's real textures.</li>
+  <li><b>Export models</b> (props) as <code>.smd</code>, with collision, <code>.qc</code> and <code>.vmt</code> files ready for studiomdl.</li>
+  <li>Browse the <b>materials</b> and <b>entities</b> of your installed games in a <b>Library</b> with thumbnails, similar to Hammer's Texture Browser.</li>
+  <li><b>Check</b> that brushes are valid before exporting.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="install">2. Installation</h2>
+<ol class="steps">
+  <li>Copy the file <code>lambda_hammer_bridge.rb</code> and the folder <code>lambda_hammer_bridge</code> into:<br>
+      <code>%APPDATA%\SketchUp\SketchUp 2017\SketchUp\Plugins\</code></li>
+  <li>Restart SketchUp.</li>
+  <li>In <b>Window → Extension Manager</b> (or <b>Preferences → Extensions</b>) make sure <i>Lambda Hammer Bridge</i> is enabled.</li>
+  <li>The Library and game textures need at least one Source game installed through Steam. Nothing to configure: games are found automatically.</li>
+</ol>
+<div class="box"><b>Where temporary files go</b>Texture thumbnails are cached in <code>%APPDATA%\SketchUp\lambda_hammer_bridge_cache</code>. You can delete that folder at any time; it is rebuilt when needed.</div>
+
+<!-- ============================================================ -->
+<h2 id="menu">3. The menu</h2>
+<p>All commands are under <b>Extensions → Lambda Hammer Bridge</b>:</p>
+<figure class="small"><img src="img/en/01_menu.png" alt="Plugin menu"><figcaption>The plugin's submenu in the Extensions menu.</figcaption></figure>
+<table>
+  <tr><th>Menu item</th><th>Purpose</th></tr>
+  <tr><td>Export VMF…</td><td>Saves the model (or the selection) as a Hammer map. <a href="#export">§13</a></td></tr>
+  <tr><td>Import VMF…</td><td>Opens a Hammer map inside SketchUp. <a href="#import">§15</a></td></tr>
+  <tr><td>Export SMD (model)…</td><td>Exports an object as a model for studiomdl. <a href="#smd">§16</a></td></tr>
+  <tr><td>Entity and material library…</td><td>Opens the Library. <a href="#library">§9</a></td></tr>
+  <tr><td>Check brushes</td><td>Checks brushes without exporting. <a href="#check">§8</a></td></tr>
+  <tr><td>Set entity…</td><td>Assigns or edits an entity's class and properties. <a href="#setent">§12</a></td></tr>
+  <tr><td>Create sample map</td><td>Builds a test room ready to export. <a href="#sample">§7</a></td></tr>
+  <tr><td>Run self-test</td><td>Checks the plugin works correctly. <a href="#autotest">§18</a></td></tr>
+  <tr><td>Guida (italiano) / Guide (English)</td><td>Opens this manual (PDF) in Italian or English.</td></tr>
+  <tr><td>Language: English → italiano</td><td>Switches the interface language (in Italian the item reads <i>Lingua: italiano → English</i>).</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="units">4. Units and scale</h2>
+<p>In Source <b>1 Hammer unit = 1 inch</b>. With the default scale (<code>1.0</code>) an object 1" long in SketchUp is 1 unit long in Hammer, so an <b>inches</b> template is the most convenient (Window → Model Info → Units → <i>Architectural</i> or <i>Decimal / Inches</i>).</p>
+<table>
+  <tr><th>Typical Source size</th><th>Units / inches</th></tr>
+  <tr><td>Player height</td><td>72 (standing), 36 (crouching)</td></tr>
+  <tr><td>Player width</td><td>32</td></tr>
+  <tr><td>Standard door</td><td>56 × 112</td></tr>
+  <tr><td>Maximum step height</td><td>18</td></tr>
+  <tr><td>"Normal" wall</td><td>8 – 16 thick</td></tr>
+</table>
+<div class="box warn"><b>If you work in metres</b>That's fine: SketchUp always stores geometry in inches internally, so a real-scale model keeps scale <code>1.0</code>. Change the scale only if you want to enlarge or shrink everything.</div>
+
+<!-- ============================================================ -->
+<h2 id="brush">5. Golden rule: brushes</h2>
+<p>Hammer does not understand SketchUp's loose faces: it only knows <b>brushes</b>, i.e. <b>closed</b>, <b>convex</b> solids. Therefore:</p>
+<div class="box ok"><b>Every brush = one SketchUp group (or component)</b>
+  <ul style="margin:4px 0 0">
+    <li><b>Closed</b>: no holes, it must be a solid (Entity Info shows "Solid Group").</li>
+    <li><b>Convex</b>: no dents. An "L" or "U" shape must be split into several groups (boxes).</li>
+    <li>Loose faces outside groups are ignored.</li>
+  </ul>
+</div>
+<figure><img src="img/02_mappa_esempio.png" alt="Sample room"><figcaption>Each wall, the floor and the crate are separate groups: they are valid brushes.</figcaption></figure>
+<p><b>Materials.</b> The SketchUp <b>material name</b> is the path of the game's <code>.vmt</code>, e.g. <code>brick/brickwall001</code> or <code>dev/dev_measurewall01a</code>. The easiest way to get them right is to pick them from the <a href="#library">Library</a>. Faces without a material get the "material for faces without material" chosen at export time.</p>
+<p><b>Alignment.</b> Texture position, rotation and scale as seen in SketchUp (<i>Texture → Position</i>) are carried over to Hammer.</p>
+<p><b>Nested groups.</b> You can put groups inside groups to stay organised (e.g. "Room" containing "Floor", "North wall"…): in Hammer they become a <b>group</b> (Ctrl+G).</p>
+
+<!-- ============================================================ -->
+<h2 id="names">6. Special names</h2>
+<p>The plugin reads the <b>name</b> of groups and components (the <i>Instance</i> or <i>Name</i> field in Entity Info) to understand what they are:</p>
+<table>
+  <tr><th>Name</th><th>Meaning</th><th>Example</th></tr>
+  <tr><td><code>ENT.class</code></td><td>Entity. Classes <code>func_…</code> and <code>trigger_…</code> become <b>brush entities</b> (the brushes are the groups inside); all others become <b>point entities</b> with the object's rotation, placed at the insertion point (component) or at the centre of the base (group).</td><td><code>ENT.light</code>, <code>ENT.info_player_start</code>, <code>ENT.func_detail</code></td></tr>
+  <tr><td><code>SKY.name</code></td><td>Sets the map's skybox (overrides the one typed in the export dialog).</td><td><code>SKY.sky_day01_01</code></td></tr>
+  <tr><td><code>PHYS</code>, <code>..._phys</code>, <code>collisione</code></td><td><b>Export SMD</b> only: collision parts of the model.</td><td><code>PHYS</code>, <code>wheel_phys</code></td></tr>
+  <tr><td><code>SMD_name</code>, <code>name_SMD</code></td><td><b>Export SMD</b> only: gives the model its name (may include a path).</td><td><code>props_highway/SMD_bridge</code></td></tr>
+</table>
+<figure><img src="img/03_entity_info.png" alt="Entity Info showing ENT.info_player_start"><figcaption>Selecting the white block, Entity Info shows the name <code>ENT.info_player_start</code>: it will be exported as the player start.</figcaption></figure>
+<figure class="tiny"><img src="img/03b_entity_info_zoom.png" alt="Entity Info detail"><figcaption>Detail: the name goes in the <i>Instance</i> field.</figcaption></figure>
+<div class="box"><b>Alternative to names</b>Instead of renaming you can use <a href="#setent">Set entity…</a>: class and properties are stored in the object and take priority over the name.</div>
+
+<!-- ============================================================ -->
+<h2 id="sample">7. First project, step by step</h2>
+<ol class="steps">
+  <li>Open a new model and choose <b>Extensions → Lambda Hammer Bridge → Create sample map</b>. It builds a closed 512×512×256 room with a crate (<code>func_detail</code>), a player start and a light.</li>
+  <li>To see inside you may hide the ceiling (right-click → <i>Hide</i>). Then remember to set <b>Include hidden objects</b> = <b>Yes</b> when exporting, otherwise the ceiling is left out and the map leaks.</li>
+  <li>Open the <a href="#library">Library</a>, search for a material (e.g. <code>brick</code>), press <b>Use material</b> and click the walls with the paint bucket.</li>
+  <li>Run <b>Check brushes</b>: it must say "Everything is fine".</li>
+  <li>Run <b>Export VMF…</b>, save the file and open it in Hammer.</li>
+</ol>
+<figure><img src="img/13_stanza_con_materiali.png" alt="Room with materials"><figcaption>The sample room with TF2's <code>brick/brickwall001</code> on the walls and a <code>prop_static</code> (green cube with an arrow).</figcaption></figure>
+
+<!-- ============================================================ -->
+<h2 id="check">8. Check brushes</h2>
+<p>Checks brushes <b>without exporting</b>. It works on the selection, or on the whole model when nothing is selected.</p>
+<div class="two">
+  <figure><img src="img/en/04_check_ok.png" alt="Check OK"><figcaption>No problems: it reports how many brushes and entities will be exported.</figcaption></figure>
+  <figure><img src="img/en/05_check_error.png" alt="Check with error"><figcaption>An "L"-shaped group is not convex: it gets selected and reported.</figcaption></figure>
+</div>
+<ul>
+  <li>Problem objects <b>stay selected</b> after the message, so you find them immediately.</li>
+  <li>"Faces automatically re-oriented" = flipped faces the plugin fixed by itself; nothing to do.</li>
+  <li>"Objects skipped" = groups that cannot become brushes (open, concave, flat). Fix them, or they will be missing in Hammer.</li>
+</ul>
+<div class="box"><b>How to fix a concave brush</b>Open the group, split the shape into box-like parts (e.g. the "L" into two boxes) and make each part its own group. You can keep them together inside a "container" group.</div>
+
+<!-- ============================================================ -->
+<h2 id="library">9. Library: materials</h2>
+<p>The Library reads the game's files directly (folders and <code>.vpk</code> archives, including the <code>custom</code> folders) and shows material thumbnails, like Hammer's Texture Browser.</p>
+<figure><img src="img/en/08_library_tb.png" alt="Library, TrenchBroom dark theme"><figcaption><b>Materials</b> tab, <i>TrenchBroom dark</i> theme — the default — filtered by "brick", game Team Fortress 2.</figcaption></figure>
+
+<h3>Bottom bar</h3>
+<table>
+  <tr><th>Control</th><th>Function</th></tr>
+  <tr><td><b>Name / Usage</b></td><td>Sort by name, or by how many faces use the material in the model.</td></tr>
+  <tr><td><b>Groups</b></td><td>Groups materials by folder (<code>brick/</code>, <code>concrete/</code>…); click a header to collapse/expand it.</td></tr>
+  <tr><td><b>Used</b></td><td>Shows only materials already used in the model.</td></tr>
+  <tr><td><b>Size</b></td><td>Thumbnail size: 64, 128, 256, 512.</td></tr>
+  <tr><td><b>Filter</b></td><td>Searches the material path (e.g. <code>wood</code>, <code>dev/</code>, <code>nature/grass</code>).</td></tr>
+  <tr><td><b>Game</b></td><td>Which game to read materials from (all installed Source games are listed).</td></tr>
+  <tr><td><b>Use material</b></td><td>Creates the material in the model with its texture and activates the paint bucket. Same as <b>double-clicking</b> the thumbnail.</td></tr>
+</table>
+<p>Below the grid you see the selected material's name, its resolution and how many faces use it.</p>
+
+<h3>Border colours</h3>
+<ul>
+  <li><span class="swatch" style="border-color:#fff;border-style:dashed"></span> <b>dashed white</b>: material selected in the Library;</li>
+  <li><span class="swatch" style="border-color:#e0302a"></span> <b>red</b>: SketchUp's current paint-bucket material;</li>
+  <li><span class="swatch" style="border-color:#f0d020"></span> <b>yellow</b>: material used in the model.</li>
+</ul>
+<p>Counts refresh by themselves when you return to the Library window after painting.</p>
+
+<h3>Themes</h3>
+<p>The <b>Theme</b> menu at the top right only changes the look, never the behaviour. Your choice is remembered.</p>
+<div class="two">
+  <figure><img src="img/en/09_library_hammer.png" alt="Classic Hammer theme"><figcaption><i>Classic Hammer</i>: light grey with blue labels, like Hammer's browser.</figcaption></figure>
+  <figure><img src="img/en/10_library_workshop.png" alt="Workshop theme"><figcaption><i>Workshop</i>: a mix of the two, with the number of faces using the material (red badge).</figcaption></figure>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="entities">10. Library: point entities</h2>
+<figure><img src="img/en/11_library_entities.png" alt="Entities tab"><figcaption><b>Entities</b> tab: list by category with a description, including a Team Fortress 2 category.</figcaption></figure>
+<ol class="steps">
+  <li>Click an entity (e.g. <code>light</code>, <code>prop_static</code>, <code>info_player_teamspawn</code>).</li>
+  <li>Move the mouse into the model and click to place it (like a component). <kbd>Esc</kbd> cancels.</li>
+  <li>The placeholder's <b>arrow</b> shows the entity's "forward" direction (red X axis = yaw 0 in Hammer). Rotate it with the Rotate tool to orient it.</li>
+</ol>
+<p>The placeholder is a component named <code>ENT.class</code> with default properties already set (e.g. a white light for <code>light</code>, a test model for <code>prop_static</code>). Change properties with <a href="#setent">Set entity…</a>.</p>
+<div class="box"><b>The placeholder is not the model</b>A <code>prop_static</code>'s green cube only marks position and rotation. Hammer will show the model named in the <code>model</code> property.</div>
+
+<!-- ============================================================ -->
+<h2 id="brushents">11. Library: brush entities</h2>
+<figure><img src="img/en/12_library_brush.png" alt="Brush entities tab"><figcaption><b>Brush entities</b> tab: doors, triggers, func_detail, TF2 areas (respawn room, capture area…).</figcaption></figure>
+<ol class="steps">
+  <li>Select one or more groups in the model (the entity's brushes).</li>
+  <li>Click the entity type in the Library.</li>
+  <li>The groups are renamed <code>ENT.class</code> and receive default properties. Triggers are painted with <code>tools/toolstrigger</code> (and TF2 barriers with their own material), just like in Hammer.</li>
+</ol>
+<div class="box"><b>One entity, several brushes</b>Put all the brushes in a single group and apply the entity to that group: it becomes one entity with several solids.</div>
+
+<!-- ============================================================ -->
+<h2 id="setent">12. Set entity — how to edit a prop_static</h2>
+<p>Select one or more groups/components and choose <b>Set entity…</b>. The dialog is pre-filled with the current class and properties (including the Library defaults or those implied by the <code>ENT.</code> name).</p>
+<figure><img src="img/en/14_set_entity.png" alt="Set entity dialog"><figcaption>A <code>prop_static</code> fresh from the Library: properties <code>model=models/props_c17/oildrum001.mdl; solid=6</code>.</figcaption></figure>
+<table>
+  <tr><th>Field</th><th>What to type</th></tr>
+  <tr><td><b>Class</b></td><td>Hammer classname (e.g. <code>prop_static</code>). Leave it <b>empty</b> to remove the entity and go back to a plain brush/object.</td></tr>
+  <tr><td><b>Properties</b></td><td><code>key=value</code> pairs separated by <code>;</code>. They are the same keys you see in Hammer with <i>SmartEdit</i> off.</td></tr>
+  <tr><td><b>Type</b></td><td><code>auto</code> (recommended): brush entity for <code>func_…</code>/<code>trigger_…</code> classes, point entity for everything else. <code>point</code>/<code>brush</code> force it (e.g. <code>brush</code> for <code>momentary_rot_button</code>).</td></tr>
+</table>
+<h3>Ready-made examples</h3>
+<pre><code>prop_static      model=models/props_junk/wood_crate001a.mdl; skin=0; solid=6; disableshadows=1
+prop_physics     model=models/props_c17/oildrum001.mdl; spawnflags=256
+light            _light=255 200 150 300; _quadratic_attn=1
+light_spot       _light=255 255 255 600; _inner_cone=20; _cone=35; pitch=-60
+info_player_teamspawn   TeamNum=2
+trigger_once     spawnflags=1</code></pre>
+<p><b>Rotation and position</b> are not typed as properties: they come from SketchUp (move/rotate the placeholder). <code>angles</code> and <code>origin</code> are computed automatically.</p>
+<p><b>Outputs / connections</b> imported from a VMF are kept and exported again.</p>
+<div class="box warn"><b>Several objects selected</b>The values are applied to <b>all</b> selected objects (e.g. to give ten props the same model at once).</div>
+
+<!-- ============================================================ -->
+<h2 id="export">13. Export VMF</h2>
+<figure><img src="img/en/06_export_vmf.png" alt="Export VMF dialog"><figcaption>Export options.</figcaption></figure>
+<table>
+  <tr><th>Option</th><th>Details</th></tr>
+  <tr><td><b>Scale</b></td><td>Hammer units per SketchUp inch. Usually <code>1.0</code>.</td></tr>
+  <tr><td><b>Material for faces without a material</b></td><td>Used for unpainted faces (default <code>DEV/DEV_MEASUREGENERIC01B</code>).</td></tr>
+  <tr><td><b>Skybox</b></td><td>Skybox name (<code>skyname</code>) when the model has no <code>SKY.</code> object.</td></tr>
+  <tr><td><b>Include hidden objects</b></td><td><b>Yes</b> = also export hidden objects and objects on hidden layers. <b>No</b> = only what is visible.</td></tr>
+  <tr><td><b>Export</b></td><td>Only shown when something is selected: <i>Selection only</i> or <i>Whole model</i>.</td></tr>
+</table>
+<p>Options are remembered. After saving, a summary appears:</p>
+<figure class="small"><img src="img/en/07_export_result.png" alt="Export result"><figcaption>"File saved": 7 brushes (6 for the room + the crate) and 3 entities (func_detail, info_player_start, light).</figcaption></figure>
+
+<div class="box ok"><b>The camera travels with the map</b>The plugin also stores the camera in the <code>.vmf</code>: Hammer's 3D view opens with <b>the same view you had in SketchUp</b> when you exported. So before exporting, frame the area you want to work on (for example the player start).</div>
+<div class="box warn"><b>Keys the game doesn't know</b>The plugin reads the <code>.fgd</code> files of the installed games and only writes keys they define: for example it does not write <code>angles</code> on a <code>light</code>, which has no orientation. If you typed a key the FGD doesn't know in <a href="#setent">Set entity</a>, the summary warns you: <b>Team Fortress 2's 64-bit Hammer</b> crashes on <i>Check for problems</i> when it finds unknown keys.</div>
+
+<!-- ============================================================ -->
+<h2 id="hammer">14. Importing the map into Hammer</h2>
+<p>A <code>.vmf</code> is Hammer's own format: there is no "import" step, you simply <b>open</b> it. These steps apply to Valve's original Hammer and to every editor derived from it (<b>Hammer++</b>, the Source SDK 2013 Hammer, TF2's 64-bit Hammer…): menus and shortcuts are the same.</p>
+
+<h3>14.1 Starting Hammer</h3>
+<p>Every Source game ships its own Hammer in the game's <code>bin</code> folder, for example:</p>
+<table>
+  <tr><th>Game</th><th>Hammer</th></tr>
+  <tr><td>Team Fortress 2</td><td><code>Steam\steamapps\common\Team Fortress 2\bin\x64\hammer.exe</code> (64-bit) or <code>bin\hammer.exe</code></td></tr>
+  <tr><td>Counter-Strike: Source</td><td><code>Steam\steamapps\common\counter-strike source\bin\hammer.exe</code></td></tr>
+  <tr><td>Half-Life 2</td><td><code>Steam\steamapps\common\Half-Life 2\bin\hammer.exe</code></td></tr>
+  <tr><td>Garry's Mod</td><td><code>Steam\steamapps\common\GarrysMod\bin\hammer.exe</code></td></tr>
+  <tr><td>Hammer++</td><td><code>hammerplusplus.exe</code>, in the <code>bin</code> folder where you installed it</td></tr>
+</table>
+<p>If Hammer knows several games, it asks which one to use when it starts. Pick <b>the same game you took the materials from</b> in the <a href="#library">Library</a>, otherwise you will get purple and black textures.</p>
+<figure class="tiny"><img src="img/22_hammer_config.png" alt="Choosing the game in Hammer"><figcaption>TF2's Hammer: choose <i>Team Fortress 2</i> and press OK.</figcaption></figure>
+
+<h3>14.2 Opening the file</h3>
+<ol class="steps">
+  <li>In Hammer choose <b>File → Open…</b> (<kbd>Ctrl</kbd>+<kbd>O</kbd>).</li>
+  <li>Select the <code>.vmf</code> exported from SketchUp and press <b>Open</b>.</li>
+  <li>The map appears in the four views: <b>camera</b> (3D, top left), <b>top</b>, <b>front</b> and <b>side</b>.</li>
+</ol>
+<figure><img src="img/21_hammer_mappa.png" alt="Sample map opened in Hammer"><figcaption>The sample map in TF2's Hammer. The 3D view uses the camera saved from SketchUp: you can see the room, the crate (<code>func_detail</code>), the green figure (<code>info_player_start</code>) and the light bulb (<code>light</code>).</figcaption></figure>
+<div class="box"><b>If the 3D view is black</b>Click once inside the <i>camera</i> view, or select everything (<kbd>Ctrl</kbd>+<kbd>A</kbd>) and press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd> to centre the camera on the selection. <kbd>Ctrl</kbd>+<kbd>E</kbd> does the same in the 2D views. To fly around the 3D view hold <kbd>Z</kbd> (or the right mouse button) and use <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>.</div>
+<p>Save the map straight away with <b>File → Save As…</b> in your map sources folder (for example <code>Documents\mapsrc</code>). The file name becomes the map name in the game: use only lowercase letters, digits and underscores (<code>test_room.vmf</code>).</p>
+
+<h3>14.3 Checking the map</h3>
+<ol class="steps">
+  <li>Choose <b>Map → Check for Problems</b> (<kbd>Alt</kbd>+<kbd>P</kbd>).</li>
+  <li>If everything is fine you get <i>No errors were found</i>. Otherwise the list of problems opens: select one and use <b>Go to error</b> to see it, or <b>Fix</b> to let Hammer correct it.</li>
+</ol>
+<div class="two">
+  <figure><img src="img/23_hammer_menu_map.png" alt="Hammer Map menu"><figcaption><i>Map → Check for Problems</i>.</figcaption></figure>
+  <figure><img src="img/24_hammer_check_ok.png" alt="No errors"><figcaption>The map exported by the plugin: no errors.</figcaption></figure>
+</div>
+<p>The most common warning is <i>There is no player start</i>: an <code>info_player_start</code> is missing (TF2 uses <code>info_player_teamspawn</code> instead). Add it in SketchUp from the <a href="#entities">Library</a> or directly in Hammer.</p>
+
+<h3>14.4 Merging into an existing map</h3>
+<p>To add the export to a map you already have (for example a building modelled in SketchUp inside a level made in Hammer):</p>
+<ol class="steps">
+  <li>Open <b>both</b> the existing map <b>and</b> the exported <code>.vmf</code> in Hammer (<kbd>Ctrl</kbd>+<kbd>O</kbd> twice). Switch between them from the <b>Window</b> menu.</li>
+  <li>In the exported <code>.vmf</code> select everything (<b>Edit → Select All</b>, <kbd>Ctrl</kbd>+<kbd>A</kbd>) and copy (<kbd>Ctrl</kbd>+<kbd>C</kbd>). If you only want part of it, select just that part.</li>
+  <li>Switch to the existing map and choose <b>Edit → Paste Special…</b>.</li>
+  <li>Keep <b>Start at center of original</b> ticked: the objects are pasted <b>at the same coordinates</b> they had in SketchUp. <b>Offset</b> moves them by an exact amount. Press <b>OK</b>.</li>
+</ol>
+<figure class="tiny"><img src="img/26_hammer_paste_special.png" alt="Paste Special"><figcaption><i>Edit → Paste Special</i>: with <i>Start at center of original</i> the position stays the same.</figcaption></figure>
+<div class="box"><b>Alternative: func_instance</b>If the piece will change often, don't paste it: create a <code>func_instance</code> entity in Hammer and pick the exported <code>.vmf</code> in its <b>VMF Filename</b> key. Every time you re-export from SketchUp, the main map uses the new version. <b>Instancing → Collapse</b> later turns it into normal brushes.</div>
+<div class="box warn"><b>Don't lose work done in Hammer</b>If you re-export over the same file, any changes made to that file <i>inside Hammer</i> are lost. Keep the SketchUp geometry in its own file (pasted or as a <code>func_instance</code>) and do the "Hammer only" work (entities, inputs/outputs, displacements) in the main map.</div>
+
+<h3>14.5 Compiling and testing in game</h3>
+<ol class="steps">
+  <li>Choose <b>File → Run Map…</b> (<kbd>F9</kbd>).</li>
+  <li>Leave <b>Normal</b> for <i>Run BSP</i>, <i>Run VIS</i> and <i>Run RAD</i> (tick <b>HDR</b> for HDR lighting). For a quick test you can set <i>Run VIS</i> and <i>Run RAD</i> to <b>Fast</b>.</li>
+  <li>Press <b>OK</b>: Hammer compiles the <code>.bsp</code>, copies it into the game's <code>maps</code> folder and starts the game on the map.</li>
+  <li>Later you can also load it from the game console: <code>map test_room</code>.</li>
+</ol>
+<figure class="tiny"><img src="img/25_hammer_runmap.png" alt="Run Map"><figcaption><i>File → Run Map</i> in normal mode. <b>Expert…</b> shows the full vbsp, vvis and vrad commands.</figcaption></figure>
+<div class="box bad"><b>Leaks</b>In Source the playable area must be fully sealed by world brushes (not by entities such as <code>func_detail</code>). If the compiler reports a leak, a wall or ceiling is missing, or a brush was discarded on export. Use <a href="#check">Check brushes</a>, and remember <i>Include hidden objects</i> if you hid something. In Hammer, <b>Map → Load Pointfile</b> draws a red line leading to the hole.</div>
+
+<!-- ============================================================ -->
+<h2 id="import">15. Import VMF</h2>
+<p>After choosing the file, this dialog appears:</p>
+<figure><img src="img/en/18_import_vmf.png" alt="Import VMF dialog"><figcaption>Import options.</figcaption></figure>
+<table>
+  <tr><th>Option</th><th>Details</th></tr>
+  <tr><td><b>Scale</b></td><td>Inverse of export: <code>1.0</code> = 1 unit → 1 inch.</td></tr>
+  <tr><td><b>Texture folder</b></td><td>Optional. A folder of PNG/TGA/JPG images laid out like the materials (e.g. <code>&lt;folder&gt;/brick/brickwall001a.png</code>).</td></tr>
+  <tr><td><b>Textures from the game</b></td><td><b>Yes</b> = read textures straight from the game selected in the Library (including inside <code>.vpk</code> files).</td></tr>
+</table>
+<div class="two">
+  <figure class="small"><img src="img/en/19_import_result.png" alt="Import result"><figcaption>Summary: brushes, entities, materials created (and how many with a texture) and brushes that could not be rebuilt.</figcaption></figure>
+  <figure><img src="img/20_importa_vista.png" alt="Imported map"><figcaption>The sample map re-imported with TF2's DEV textures (ceiling and south wall hidden to look inside). Point entities become green placeholders.</figcaption></figure>
+</div>
+<ul>
+  <li>Hammer groups → nested groups; visgroups → layers; hidden objects → hidden.</li>
+  <li>Entities keep <b>all</b> their properties and outputs: exporting again gives the same map.</li>
+  <li><code>tools/</code> materials (trigger, clip, nodraw…) are made semi-transparent.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="smd">16. Export SMD (models and props)</h2>
+<p>Use it to build your own models (<code>.mdl</code>) for <code>prop_static</code> or <code>prop_physics</code>. Select the object (or nothing for the whole model) and choose <b>Export SMD (model)…</b>.</p>
+<figure><img src="img/en/15_export_smd.png" alt="Export SMD dialog"><figcaption>Exporting a crate (a group named <code>crate</code>) as model <code>sketchup/crate</code>.</figcaption></figure>
+<table>
+  <tr><th>Option</th><th>Details</th></tr>
+  <tr><td><b>Model name</b></td><td>Path inside <code>models/</code>, without <code>.mdl</code>. E.g. <code>sketchup/crate</code> → <code>models/sketchup/crate.mdl</code>.</td></tr>
+  <tr><td><b>Scale</b></td><td>As for VMF.</td></tr>
+  <tr><td><b>Origin</b></td><td><i>Selected object</i>: the model origin is the group's axes (handy for props). <i>Model origin</i>: SketchUp's origin.</td></tr>
+  <tr><td><b>Collision</b></td><td><i>PHYS objects</i>: uses groups named <code>PHYS</code>/<code>..._phys</code> (each closed and convex; falls back to the bounding box if none). <i>Bounding box</i>: one box. <i>None</i>: no collision.</td></tr>
+  <tr><td><b>Type</b></td><td><i>Static prop</i> (<code>$staticprop</code>) or <i>Physics prop</i> (for <code>prop_physics</code>; the <code>.qc</code> gets <code>$mass 50</code>, editable by hand).</td></tr>
+  <tr><td><b>Extra files</b></td><td><i>QC, VMT and textures</i>: also writes the <code>.qc</code>, the <code>.vmt</code> files and PNG textures. <i>SMD only</i>: geometry only.</td></tr>
+</table>
+<figure class="small"><img src="img/en/16_smd_result.png" alt="SMD result"><figcaption>Summary with the next steps.</figcaption></figure>
+<p>Files created in the chosen folder:</p>
+<pre><code>crate.smd            geometry
+crate_phys.smd       collision
+crate.qc             studiomdl script
+materials/models/sketchup/crate/dev_measurecrate02.vmt   (+ .png if the material has a texture)</code></pre>
+<h3>From SMD to an in-game model</h3>
+<ol class="steps">
+  <li>Convert the <code>.png</code> files to <code>.vtf</code> with <b>VTFEdit</b> (same name, same folder).</li>
+  <li>Copy the <code>materials</code> folder into the game folder (e.g. <code>tf/</code> or <code>tf/custom/my_models/</code>).</li>
+  <li>Compile the <code>.qc</code> with <b>studiomdl</b> (in the game's <code>bin</code> folder) or with <b>Crowbar</b> (easier: <i>Compile</i> tab).</li>
+  <li>In Hammer, or in SketchUp via Set entity, use <code>model=models/sketchup/crate.mdl</code>.</li>
+</ol>
+<div class="box"><b>Modelling tips</b>
+  <ul style="margin:4px 0 0">
+    <li><b>Softened/smoothed</b> edges become smooth surfaces; the others stay sharp.</li>
+    <li>The <b>front side</b> of faces (white) must face outwards: in Source back faces are invisible.</li>
+    <li>Keep collision parts under 20, each one convex.</li>
+  </ul>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="layers">17. Layers, groups and hidden objects</h2>
+<table>
+  <tr><th>In SketchUp</th><th>In Hammer</th></tr>
+  <tr><td>Layer other than Layer0</td><td>Visgroup with the same name and colour</td></tr>
+  <tr><td>Group containing other groups</td><td>Hammer group</td></tr>
+  <tr><td>Hidden object / hidden layer</td><td>Exported only with <i>Include hidden objects = Yes</i></td></tr>
+  <tr><td>Component used several times</td><td>One brush per copy</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="autotest">18. Self-test</h2>
+<p><b>Run self-test</b> checks geometry, VMF writing and reading, SMD/QC, texture decoding and VPK reading, without touching your model.</p>
+<figure class="tiny"><img src="img/en/17_autotest.png" alt="Self-test"><figcaption>"Tests passed: 36/36" — all 36 tests passed. Details are in the Ruby Console (Window → Ruby Console).</figcaption></figure>
+
+<!-- ============================================================ -->
+<h2 id="limits">19. Known limits</h2>
+<ul>
+  <li><b>Displacements</b>: imported as flat faces; not created on export (make them in Hammer).</li>
+  <li><b>Curved brushes</b> (cylinders, arches) must be split into many convex brushes; it's usually better to make them as <a href="#smd">SMD models</a>.</li>
+  <li><b>Overlays and decals</b> are not exported as special entities: add them in Hammer.</li>
+  <li>Library thumbnails are generated on first use: the first time you open a game it may take a few seconds.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="trouble">20. Troubleshooting</h2>
+<table>
+  <tr><th>Problem</th><th>Solution</th></tr>
+  <tr><td>An object is missing in Hammer</td><td>It was hidden or on a hidden layer (enable <i>Include hidden objects</i>), or it was an invalid brush: run <a href="#check">Check brushes</a>.</td></tr>
+  <tr><td>Purple/black textures in Hammer</td><td>That material name doesn't exist in the game. Pick it from the Library with the right game selected.</td></tr>
+  <tr><td>Skewed or stretched textures</td><td>Fix them in SketchUp with <i>Texture → Position</i>, or in Hammer with <i>Face Edit</i> (<kbd>Shift</kbd>+<kbd>A</kbd>).</td></tr>
+  <tr><td>The Library finds no games</td><td>Steam with at least one Source game is required. Check the <b>Game</b> menu.</td></tr>
+  <tr><td>Thumbnails don't appear</td><td>Close and reopen the Library; if needed delete <code>%APPDATA%\SketchUp\lambda_hammer_bridge_cache</code>.</td></tr>
+  <tr><td>The prop shows as a red "ERROR" in Hammer</td><td>The <code>model=</code> path doesn't exist, or the model wasn't compiled/copied into the game.</td></tr>
+  <tr><td>Hammer closes on <i>Check for problems</i></td><td>Happens with TF2's 64-bit Hammer when an entity has keys the game doesn't know. Re-export with this version of the plugin and read the warnings in the summary; fix the reported keys with <a href="#setent">Set entity</a>.</td></tr>
+  <tr><td>Hammer's 3D view is black</td><td>Click inside the <i>camera</i> view, or <kbd>Ctrl</kbd>+<kbd>A</kbd> then <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd>. See <a href="#hammer">§14.2</a>.</td></tr>
+  <tr><td>Leak while compiling</td><td>See <a href="#hammer">§14</a>.</td></tr>
+  <tr><td>Something is wrong after an update</td><td>Run <b>Run self-test</b> and look at the Ruby Console.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2 id="cheat">21. Cheat sheet</h2>
+<pre><code>Brush            = closed, convex group
+Material         = .vmt path (e.g. brick/brickwall001)
+Point entity     = ENT.class        (e.g. ENT.light)
+Brush entity     = ENT.class group containing the brushes (e.g. ENT.func_detail)
+Skybox           = SKY.name
+SMD collision    = group PHYS / name_phys
+SMD model name   = SMD_name / name_SMD
+Layers           = visgroups
+Scale 1.0        = 1 inch = 1 Hammer unit</code></pre>
+<p class="top"><a href="#what">↑ back to top</a></p>
+</main>
+</div>
+</body>
+</html>
